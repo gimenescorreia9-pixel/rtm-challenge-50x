@@ -15,11 +15,11 @@ $('#beneficios').innerHTML+='<article><svg viewBox="0 0 24 24"><path d="'+path+'
 let modal=$('dialog')
 for(let p of c.planos){
 let el=document.createElement('article')
-el.innerHTML='<strong>'+p.nome+'</strong><h3>R$ '+p.preco+'</h3><p>'+p.tempo+'</p><button class="btn">Escolher plano →</button>'
+el.innerHTML='<strong>'+p.nome+'</strong><h3>R$ '+p.preco+'</h3><p>'+p.tempo+'</p><button class="btn">Comprar agora →</button>'
 el.querySelector('button').onclick=()=>{
 if(p.pagamento){location.href=p.pagamento;return}
 $('dialog h2').textContent=p.nome+' · R$ '+p.preco
-$('dialog p').textContent=p.tempo+'. No Telegram, toque em Iniciar, abra os planos e selecione '+p.nome+' para consultar as opções de pagamento.'
+$('dialog p').textContent=p.tempo+'. O pagamento direto pelo site está em preparação. Nenhuma cobrança será realizada agora.'
 modal.showModal()}
 $('.grid').append(el)}
 $('#close').onclick=()=>modal.close()
