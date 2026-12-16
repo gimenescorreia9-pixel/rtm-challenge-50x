@@ -33,7 +33,7 @@ function renderPlans(items,online,mode='off'){
   if(mode==='test')button.textContent='Simular compra →';
   button.onclick=()=>{
    $('dialog h2').textContent=p.nome+' · '+price.textContent;
-   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Apenas a conta autorizada pode receber licença de teste.':(mode==='production'||mode==='pix')?'Use o e-mail da IQ Option que receberá a licença.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
+   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Apenas a conta autorizada pode receber licença de teste.':(mode==='production'||mode==='pix')?'Use o e-mail da IQ Option que receberá a licença. O download do instalador está temporariamente em manutenção; a validade da licença segue as condições do plano.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
    const old=document.getElementById('rtm-order-form');if(old)old.remove();
    const form=document.createElement('form');form.id='rtm-order-form';
    form.innerHTML='<label>E-mail IQ Option<input type="email" name="email" required autocomplete="email" maxlength="254"></label><label>Confirme o e-mail<input type="email" name="confirm" required maxlength="254"></label><p role="status"></p><button class="btn" type="submit">Verificar cadastro</button>';
@@ -97,7 +97,7 @@ fetch(central+'/api/plans',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('ca
  if(data.currency!=='BRL'||!Array.isArray(data.plans)||data.plans.length!==4)throw Error('catalog');
  const ids=new Set(['semanal','quinzenal','mensal','vitalicio']);
  for(const p of data.plans){if(!ids.delete(p.id)||!Number.isSafeInteger(p.price_cents)||p.price_cents<=0||typeof p.name!=='string'||!(p.days===null||Number.isSafeInteger(p.days)&&p.days>0))throw Error('catalog')}
- renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,pixPreview?'pix':data.payments_enabled&&data.mode==='production'?'pix':testing&&data.test_checkout?'test':'off');
+ renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,testing?(data.test_checkout?'test':'off'):'pix');
 }).catch(()=>{});
 $('#close').onclick=()=>modal.close()
 for(let q of c.depoimentos)$('#quotes').innerHTML+='<blockquote>“'+q.texto+'” — '+q.nome+'</blockquote>'
