@@ -46,3 +46,32 @@ dialog.rtm-paid>p{font:14px/1.5 Arial;color:#b9cbe0;margin:0}
 #planos .plan-featured button{background:linear-gradient(115deg,#f7d77c,#d9a642);color:#211708;box-shadow:0 6px 24px #e6b84a25}
 #planos .grid>.note{grid-column:1/-1}
 @media(max-width:540px){#planos .plan-card{padding:24px}#planos .plan-card h3{font-size:36px}}
+
+/* Unified premium commercial design */
+html{background:#060a12}
+body{background:radial-gradient(ellipse at 50% 0,#12203955,transparent 38%),#060a12}
+header{background:#080e19;border-bottom:1px solid #26364b}
+nav a{transition:color .2s}
+.hero small{display:inline-block;padding:9px 13px;border:1px solid #29435e;border-radius:7px;background:#0c1b2b;color:#91caff}
+.hero h1{line-height:1.04}
+#desc{line-height:1.75;color:#c3d0e2}
+#beneficios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;background:none;border:0;padding:0}
+#beneficios article{display:flex;flex-direction:column;gap:18px;padding:26px;border:1px solid #293b52;border-radius:18px;background:linear-gradient(145deg,#111e30,#0a111e)}
+#beneficios article svg{width:42px;height:42px;padding:8px;background:#153253;border-radius:11px}
+#beneficios article p{line-height:1.65}
+section{padding:76px 0}
+#demo video{box-shadow:0 20px 65px #0007;border:1px solid #38516c}
+#teste{margin:64px 0 0;padding:36px;border:1px solid #304b69;border-radius:22px;background:radial-gradient(ellipse at top right,#183756,#0c1727 55%,#0a111c)}
+#teste h2{margin-bottom:12px}
+#teste .btn{margin-top:22px}
+#relatos #quotes{padding:24px;border:1px solid #293b52;border-radius:16px;background:#0d1725}
+#quotes p{margin:0}
+#faq details{margin:12px 0;padding:20px 22px;border:1px solid #293b52;border-radius:12px;background:#0d1725}
+#faq details[open]{border-color:#42688d}
+#faq summary{font-weight:600;line-height:1.5}
+footer{color:#aabbd0}
+.btn:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #9bd0ff;outline-offset:4px}
+dialog{width:min(480px,94vw);max-height:90dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#38516c #0b1422;box-shadow:0 24px 80px #0009}
+dialog textarea{background:#0a1321;color:#d6e2f2;border:1px solid #344963;border-radius:8px;padding:10px;resize:none}
+@media(max-width:820px){#beneficios{grid-template-columns:1fr}#beneficios article{flex-direction:row;padding:22px}section{padding:54px 0}#teste{margin-top:36px;padding:24px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
