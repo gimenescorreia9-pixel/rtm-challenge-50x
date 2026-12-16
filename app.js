@@ -44,15 +44,21 @@ function renderPlans(items,online,mode='off'){
     const f=new FormData(form),email=f.get('email').trim().toLowerCase(),confirm=f.get('confirm').trim().toLowerCase();
     if(email!==confirm){msg.textContent='Os e-mails precisam ser iguais.';return}
     if(last!==email){last=email;token=crypto.randomUUID()}
+    const tab=window.open('about:blank','_blank');
+    if(tab){tab.opener=null;tab.document.body.textContent='Abrindo Mercado Pago…'}
     submit.disabled=true;msg.textContent='Preparando seu pedido…';
     try{
      const r=await postOrder('/api/checkout',{email,confirm,plan:p.id,mode,token});
      const dest=new URL(r.checkout);
      if(dest.origin!==(mode==='test'?'https://sandbox.mercadopago.com.br':'https://www.mercadopago.com.br')||!r.id)throw Error();
-     if(!form.isConnected||!modal.open)return;
+     if(!form.isConnected||!modal.open){tab?.close();return}
      localStorage.setItem('rtm:'+r.id,token);
-     location.assign(dest.href);
-    }catch(err){submit.disabled=false;msg.textContent=err.message==='429'?'Limite de pedidos atingido. Tente mais tarde.':'Não foi possível abrir o pagamento. Verifique a conexão e tente novamente.'}
+     if(!tab||tab.closed){location.assign(dest.href);return}
+     tab.location.replace(dest.href);
+     form.remove();
+     history.replaceState(null,'','?rtm='+r.id+'#planos');
+     showOrder(r.id);
+    }catch(err){tab?.close();submit.disabled=false;msg.textContent=err.message==='429'?'Limite de pedidos atingido. Tente mais tarde.':'Não foi possível abrir o pagamento. Verifique a conexão e tente novamente.'}
    };
    $('dialog p').after(form);modal.showModal();
   };
@@ -79,14 +85,15 @@ async function postOrder(path,body){
  if(!res.ok)throw Error(String(res.status));
  return res.json();
 }
-(async()=>{
- const ref=new URLSearchParams(location.search).get('rtm');
+async function showOrder(ref){
+ const params=new URLSearchParams(location.search);
+ const payment=params.get('payment_id')||params.get('collection_id');
  if(!/^rtm[pt]-[a-f0-9-]{36}$/.test(ref))return;
  $('dialog h2').textContent='Consulta do pedido';
  const msg=$('dialog p');
  msg.setAttribute('role','status');
  msg.textContent='Consultando a central RTM…';
- modal.showModal();
+ if(!modal.open)modal.showModal();
  const token=localStorage.getItem('rtm:'+ref);
  if(!token){msg.textContent='Abra o retorno no navegador usado na compra ou consulte o suporte com o código '+ref;return}
  const box=document.createElement('div');box.id='rtm-order-form';msg.after(box);
@@ -95,13 +102,16 @@ async function postOrder(path,body){
   if(!modal.open||!box.isConnected)return;
   box.replaceChildren();
   try{
-   const data=await postOrder('/api/order/status',{token});
+   const data=await postOrder('/api/order/status',{token,payment:n===0?payment:null});
    if(!box.isConnected||!modal.open)return;
    $('dialog h2').textContent=(data.mode==='test'?'Teste • ':'Pedido • ')+(data.plan==='vitalicio'?'Vitalício':data.plan||'RTM');
    msg.textContent=states[data.state]||'Aguardando confirmação.';
    if((data.state==='active'&&data.mode==='production')||(data.state==='owner_active'&&data.mode==='test')){
+    $('dialog h2').textContent=data.mode==='test'?'Pagamento de teste efetuado com sucesso':'Pagamento efetuado com sucesso';
+    msg.style.whiteSpace='pre-line';msg.style.overflowWrap='anywhere';
+    msg.textContent='Licença ativada • '+({vitalicio:'Vitalícia',semanal:'Semanal',quinzenal:'Quinzenal',mensal:'Mensal'}[data.plan])+'\nE-mail: '+data.email+'\nOperação: '+data.payment+'\n';
     const cert=document.createElement('a');
-    const receipt=['RTM | Robô Trader Mágico','Certificado de ativação'+(data.mode==='test'?' • TESTE SEM VALOR COMERCIAL':''),'Pedido '+data.order,'Plano '+data.plan,'Ativação '+data.activated,'Validade '+(data.expires||'Vitalícia'),'Licença vinculada ao e-mail informado na compra.'].join('\n');
+    const receipt=['RTM | Robô Trader Mágico','Certificado de ativação'+(data.mode==='test'?' • TESTE SEM VALOR COMERCIAL':''),'Pedido '+data.order,'Operação '+data.payment,'E-mail '+data.email,'Plano '+data.plan,'Ativação '+data.activated,'Validade '+(data.expires||'Vitalícia'),'Licença vinculada ao e-mail informado na compra.'].join('\n');
     cert.download='RTM-Certificado-'+data.order+'.txt';cert.textContent='Baixar certificado';cert.className='btn';
     cert.href=URL.createObjectURL(new Blob([receipt],{type:'text/plain;charset=utf-8'}));box.append(cert,document.createElement('br'));
     msg.textContent+=data.expires?' Válida até '+new Date(data.expires).toLocaleString('pt-BR')+'.':' Sem vencimento.';
@@ -109,8 +119,9 @@ async function postOrder(path,body){
    }
    if(!['pending','processing','retry'].includes(data.state))return;
   }catch{msg.textContent='Não foi possível confirmar o pedido. Consulte novamente antes de repetir o pagamento.'}
-  if(n<15){setTimeout(()=>poll(n+1),4000);return}
+  if(n<60){setTimeout(()=>poll(n+1),n<6?4000:10000);return}
   const again=document.createElement('button');again.className='btn';again.textContent='Consultar novamente';again.onclick=()=>poll(0);box.append(again);
  }
  await poll(0);
-})();
+}
+showOrder(new URLSearchParams(location.search).get('rtm'));
