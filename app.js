@@ -17,6 +17,7 @@ let modal=$('dialog')
 const central='https://rtm-telegram.gimenescorreia9.workers.dev';
 const grid=$('.grid');
 const testing=new URLSearchParams(location.search).get('checkout')==='teste';
+const pixPreview=new URLSearchParams(location.search).get('checkout')==='pix';
 function renderPlans(items,online,mode='off'){
  grid.replaceChildren();
  for(const p of items){
@@ -28,7 +29,7 @@ function renderPlans(items,online,mode='off'){
   if(mode==='test')button.textContent='Simular compra →';
   button.onclick=()=>{
    $('dialog h2').textContent=p.nome+' · '+price.textContent;
-   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Apenas a conta autorizada pode receber licença de teste.':mode==='production'?'Use o e-mail da IQ Option que receberá a licença.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
+   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Apenas a conta autorizada pode receber licença de teste.':(mode==='production'||mode==='pix')?'Use o e-mail da IQ Option que receberá a licença.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
    const old=document.getElementById('rtm-order-form');if(old)old.remove();
    const form=document.createElement('form');form.id='rtm-order-form';
    form.innerHTML='<label>E-mail IQ Option<input type="email" name="email" required autocomplete="email" maxlength="254"></label><label>Confirme o e-mail<input type="email" name="confirm" required maxlength="254"></label><p role="status"></p><button class="btn" type="submit">Verificar cadastro</button>';
@@ -36,7 +37,7 @@ function renderPlans(items,online,mode='off'){
    for(const input of form.querySelectorAll('input'))input.style.cssText='display:block;width:100%;padding:12px;margin-top:6px;background:#101b2b;color:white;border:1px solid #43536a;border-radius:8px';
    const submit=form.querySelector('button'),msg=form.querySelector('[role=status]');
    if(mode==='off'){modal.showModal();return}
-   submit.textContent=mode==='test'?'Abrir pagamento de teste':'Pagar com Mercado Pago';
+   submit.textContent=mode==='pix'?'Gerar Pix':mode==='test'?'Abrir pagamento de teste':'Pagar com Mercado Pago';
    let token=crypto.randomUUID(),last='';
    form.onsubmit=async e=>{
     e.preventDefault();
@@ -46,6 +47,23 @@ function renderPlans(items,online,mode='off'){
     if(last!==email){last=email;token=crypto.randomUUID()}
     submit.disabled=true;msg.textContent='Preparando seu pedido…';
     try{
+     if(mode==='pix'){
+      const r=await postOrder('/api/pix/checkout',{email,confirm,plan:p.id,token});
+      if(!form.isConnected||!modal.open)return;
+      if(r.cents!==Math.round(p.preco*100)||r.plan!==p.id||!r.id)throw Error('order_mismatch');
+      localStorage.setItem('rtm:pix:'+r.id,token);
+      form.replaceChildren();
+      const status=document.createElement('p');status.setAttribute('role','status');form.append(status);
+      if(r.state==='pending'){
+       if(r.qr_code_base64&&/^[A-Za-z0-9+/=]+$/.test(r.qr_code_base64)){const img=document.createElement('img');img.src='data:image/png;base64,'+r.qr_code_base64;img.alt='QR Code Pix';img.style.cssText='width:220px;max-width:100%;margin:auto;background:white;padding:8px';form.append(img)}
+       if(r.qr_code){const field=document.createElement('textarea');field.readOnly=true;field.value=r.qr_code;field.style.cssText='width:100%;min-height:85px';const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copiar Pix';copy.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);copy.textContent='Pix copiado'}catch{field.select()}};form.append(field,copy)}
+       status.textContent='Cobrança real de '+price.textContent+'. Aguarde a confirmação. Não pague duas vezes.';
+      }
+      const check=document.createElement('button');check.type='button';check.className='btn outline';check.textContent='Consultar pagamento';form.append(check);
+      let busy=false;
+      async function poll(){if(busy||!form.isConnected||!modal.open)return;busy=true;try{const d=await postOrder('/api/pix/status',{token});if(d.state==='active'){status.textContent='Pagamento confirmado e licença ativada.';check.remove();return}if(d.state==='refund_review'){status.textContent='Pagamento em revisão. Consulte o suporte.';check.remove();return}status.textContent=d.state==='processing'?'Pagamento recebido. Ativando licença…':'Aguardando confirmação do Pix. Não pague novamente.'}catch{status.textContent='Não foi possível consultar. Tente novamente sem gerar outro Pix.'}finally{busy=false}}
+      check.onclick=poll;let count=0;const timer=setInterval(()=>{if(!form.isConnected||!modal.open||!check.isConnected||++count>180){clearInterval(timer);return}poll()},10000);if(r.state!=='pending')poll();return;
+     }
      const r=await postOrder('/api/checkout',{email,confirm,plan:p.id,mode,token});
      const dest=new URL(r.checkout);
      if(dest.origin!==(mode==='test'?'https://sandbox.mercadopago.com.br':'https://www.mercadopago.com.br')||!r.id)throw Error();
@@ -67,14 +85,14 @@ function renderPlans(items,online,mode='off'){
   };
   el.append(name,price,duration,button);grid.append(el);
  }
- const note=document.createElement('p');note.className='note';note.textContent=online?(mode==='test'?'Ambiente de teste • sem cobrança real':mode==='production'?'Pagamento pelo Mercado Pago.':'Compras em preparação. Teste gratuito disponível.'):'Preços de referência. Central indisponível; pagamentos desabilitados.';grid.append(note);
+ const note=document.createElement('p');note.className='note';note.textContent=online?(mode==='test'?'Ambiente de teste • sem cobrança real':mode==='pix'?'Validação Pix • cobrança real':mode==='production'?'Pagamento pelo Mercado Pago.':'Compras em preparação. Teste gratuito disponível.'):'Preços de referência. Central indisponível; pagamentos desabilitados.';grid.append(note);
 }
 renderPlans(c.planos,false);
 fetch(central+'/api/plans',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(data=>{
  if(data.currency!=='BRL'||!Array.isArray(data.plans)||data.plans.length!==4)throw Error('catalog');
  const ids=new Set(['semanal','quinzenal','mensal','vitalicio']);
  for(const p of data.plans){if(!ids.delete(p.id)||!Number.isSafeInteger(p.price_cents)||p.price_cents<=0||typeof p.name!=='string'||!(p.days===null||Number.isSafeInteger(p.days)&&p.days>0))throw Error('catalog')}
- renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,data.payments_enabled&&data.mode==='production'?'production':testing&&data.test_checkout?'test':'off');
+ renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,pixPreview?'pix':data.payments_enabled&&data.mode==='production'?'production':testing&&data.test_checkout?'test':'off');
 }).catch(()=>{});
 $('#close').onclick=()=>modal.close()
 for(let q of c.depoimentos)$('#quotes').innerHTML+='<blockquote>“'+q.texto+'” — '+q.nome+'</blockquote>'
