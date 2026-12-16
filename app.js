@@ -28,7 +28,7 @@ function renderPlans(items,online,mode='off'){
   if(mode==='test')button.textContent='Simular compra →';
   button.onclick=()=>{
    $('dialog h2').textContent=p.nome+' · '+price.textContent;
-   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Nenhuma licença comercial será liberada.':mode==='production'?'Use o e-mail da IQ Option que receberá a licença.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
+   $('dialog p').textContent=mode==='test'?'Simulação exclusiva para a conta de teste do Mercado Pago. Não use dinheiro real. Apenas a conta autorizada pode receber licença de teste.':mode==='production'?'Use o e-mail da IQ Option que receberá a licença.':'Compras indisponíveis no momento. O teste gratuito de 48 horas continua disponível.';
    const old=document.getElementById('rtm-order-form');if(old)old.remove();
    const form=document.createElement('form');form.id='rtm-order-form';
    form.innerHTML='<label>E-mail IQ Option<input type="email" name="email" required autocomplete="email" maxlength="254"></label><label>Confirme o e-mail<input type="email" name="confirm" required maxlength="254"></label><p role="status"></p><button class="btn" type="submit">Verificar cadastro</button>';
@@ -90,7 +90,7 @@ async function postOrder(path,body){
  const token=localStorage.getItem('rtm:'+ref);
  if(!token){msg.textContent='Abra o retorno no navegador usado na compra ou consulte o suporte com o código '+ref;return}
  const box=document.createElement('div');box.id='rtm-order-form';msg.after(box);
- const states={pending:'Aguardando confirmação do pagamento.',processing:'Pagamento aprovado. Ativando a licença…',retry:'Pagamento aprovado. Vamos tentar ativar a licença novamente. Não pague outra vez.',test_ok:'Simulação aprovada. Nenhuma licença comercial foi emitida.',active:'Pagamento confirmado e licença ativada.',rejected:'Pagamento recusado.',cancelled:'Pagamento cancelado.',refunded:'Pagamento reembolsado.',charged_back:'Pagamento contestado.'};
+ const states={pending:'Aguardando confirmação do pagamento.',processing:'Pagamento aprovado. Ativando a licença…',retry:'Pagamento aprovado. Vamos tentar ativar a licença novamente. Não pague outra vez.',owner_active:'Simulação aprovada. Licença de teste ativada no RTM.',test_ok:'Simulação aprovada. Nenhuma licença comercial foi emitida.',active:'Pagamento confirmado e licença ativada.',rejected:'Pagamento recusado.',cancelled:'Pagamento cancelado.',refunded:'Pagamento reembolsado.',charged_back:'Pagamento contestado.'};
  async function poll(n){
   if(!modal.open||!box.isConnected)return;
   box.replaceChildren();
@@ -99,7 +99,11 @@ async function postOrder(path,body){
    if(!box.isConnected||!modal.open)return;
    $('dialog h2').textContent=(data.mode==='test'?'Teste • ':'Pedido • ')+(data.plan==='vitalicio'?'Vitalício':data.plan||'RTM');
    msg.textContent=states[data.state]||'Aguardando confirmação.';
-   if(data.state==='active'&&data.mode==='production'){
+   if((data.state==='active'&&data.mode==='production')||(data.state==='owner_active'&&data.mode==='test')){
+    const cert=document.createElement('a');
+    const receipt=['RTM | Robô Trader Mágico','Certificado de ativação'+(data.mode==='test'?' • TESTE SEM VALOR COMERCIAL':''),'Pedido '+data.order,'Plano '+data.plan,'Ativação '+data.activated,'Validade '+(data.expires||'Vitalícia'),'Licença vinculada ao e-mail informado na compra.'].join('\n');
+    cert.download='RTM-Certificado-'+data.order+'.txt';cert.textContent='Baixar certificado';cert.className='btn';
+    cert.href=URL.createObjectURL(new Blob([receipt],{type:'text/plain;charset=utf-8'}));box.append(cert,document.createElement('br'));
     msg.textContent+=data.expires?' Válida até '+new Date(data.expires).toLocaleString('pt-BR')+'.':' Sem vencimento.';
     const link=document.createElement('a');link.className='btn';link.textContent='Baixar RTM 1.0.3';link.href='https://github.com/gimenescorreia9-pixel/rtm-updates/releases/download/v1.0.3/RTM_Oficial_Premium_Setup.exe';box.append(link);return;
    }
