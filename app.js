@@ -44,21 +44,24 @@ function renderPlans(items,online,mode='off'){
     const f=new FormData(form),email=f.get('email').trim().toLowerCase(),confirm=f.get('confirm').trim().toLowerCase();
     if(email!==confirm){msg.textContent='Os e-mails precisam ser iguais.';return}
     if(last!==email){last=email;token=crypto.randomUUID()}
-    const tab=window.open('about:blank','_blank');
-    if(tab){tab.opener=null;tab.document.body.textContent='Abrindo Mercado Pago…'}
     submit.disabled=true;msg.textContent='Preparando seu pedido…';
     try{
      const r=await postOrder('/api/checkout',{email,confirm,plan:p.id,mode,token});
      const dest=new URL(r.checkout);
      if(dest.origin!==(mode==='test'?'https://sandbox.mercadopago.com.br':'https://www.mercadopago.com.br')||!r.id)throw Error();
-     if(!form.isConnected||!modal.open){tab?.close();return}
+     if(!form.isConnected||!modal.open)return;
      localStorage.setItem('rtm:'+r.id,token);
-     if(!tab||tab.closed){location.assign(dest.href);return}
-     tab.location.replace(dest.href);
-     form.remove();
-     history.replaceState(null,'','?rtm='+r.id+'#planos');
-     showOrder(r.id);
-    }catch(err){tab?.close();submit.disabled=false;msg.textContent=err.message==='429'?'Limite de pedidos atingido. Tente mais tarde.':'Não foi possível abrir o pagamento. Verifique a conexão e tente novamente.'}
+     msg.textContent='Pedido criado. Redirecionando para o Mercado Pago…';
+     const link=document.createElement('a');link.className='btn';link.href=dest.href;link.textContent='Continuar no Mercado Pago';
+     submit.replaceWith(link);
+     location.assign(dest.href);
+    }catch(err){
+     submit.disabled=false;
+     if(err.failed)token=crypto.randomUUID();
+     const reasons={'429':'Limite de pedidos atingido. Tente mais tarde.',mp_401:'A loja precisa revisar a credencial do Mercado Pago.',mp_403:'O Mercado Pago recusou a solicitação da loja.',seller:'A conta recebedora não foi confirmada.',destination:'Endereço do checkout não reconhecido.', '409':'O pedido já existe. Consulte o suporte antes de tentar novamente.'};
+     const code=/^(mp_[0-9]{3}|seller|destination|preference|checkout_url|order_storage|[0-9]{3})$/.test(err.message)?err.message:'conexão';
+     msg.textContent=(reasons[code]||'Não foi possível abrir o Mercado Pago. Tente mais tarde.')+' Código: '+code+'.';
+    }
    };
    $('dialog p').after(form);modal.showModal();
   };
@@ -82,7 +85,10 @@ const trialButton=document.getElementById('trial-start');if(trialButton)trialBut
 
 async function postOrder(path,body){
  const res=await fetch(central+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(18000)});
- if(!res.ok)throw Error(String(res.status));
+ if(!res.ok){
+  const info=await res.json().catch(()=>({}));
+  throw Object.assign(Error(info.error||String(res.status)),{failed:res.status===502});
+ }
  return res.json();
 }
 async function showOrder(ref){
