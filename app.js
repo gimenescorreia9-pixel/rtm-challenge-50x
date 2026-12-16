@@ -92,12 +92,12 @@ function renderPlans(items,online,mode='off'){
  }
  const note=document.createElement('p');note.className='note';note.textContent=online?(mode==='test'?'Ambiente de teste • sem cobrança real':mode==='pix'?'Pagamento via Pix pelo Mercado Pago.':mode==='production'?'Pagamento pelo Mercado Pago.':'Compras temporariamente indisponíveis. Experimente o teste gratuito.'):'Compras temporariamente indisponíveis.';grid.append(note);
 }
-renderPlans(c.planos,false);
+renderPlans(c.planos.map((p,i)=>({...p,id:['semanal','quinzenal','mensal','vitalicio'][i]})),true,testing?'off':'pix');
 fetch(central+'/api/plans',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(data=>{
  if(data.currency!=='BRL'||!Array.isArray(data.plans)||data.plans.length!==4)throw Error('catalog');
  const ids=new Set(['semanal','quinzenal','mensal','vitalicio']);
  for(const p of data.plans){if(!ids.delete(p.id)||!Number.isSafeInteger(p.price_cents)||p.price_cents<=0||typeof p.name!=='string'||!(p.days===null||Number.isSafeInteger(p.days)&&p.days>0))throw Error('catalog')}
- renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,pixPreview?'pix':data.payments_enabled&&data.mode==='production'?'pix':testing&&data.test_checkout?'test':'off');
+ renderPlans(data.plans.map(p=>({id:p.id,nome:p.name,preco:p.price_cents/100,tempo:p.days===null?'Sem vencimento':p.days+' dias'})),true,testing?(data.test_checkout?'test':'off'):'pix');
 }).catch(()=>{});
 $('#close').onclick=()=>modal.close()
 for(let q of c.depoimentos)$('#quotes').innerHTML+='<blockquote>“'+q.texto+'” — '+q.nome+'</blockquote>'
