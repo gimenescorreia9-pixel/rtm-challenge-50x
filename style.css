@@ -27,3 +27,22 @@ dialog.rtm-paid>p{font:14px/1.5 Arial;color:#b9cbe0;margin:0}
  .rtm-paid dd{text-align:left;padding:0 0 8px}
  .rtm-files{gap:9px}
 }
+
+/* Commercial plan presentation */
+#planos .grid{align-items:stretch;gap:18px}
+#planos .plan-card{display:flex;flex-direction:column;gap:0;position:relative;padding:24px 20px;background:linear-gradient(155deg,#101c2d,#080f1b);border:1px solid #293b52;border-radius:20px;min-width:0;transition:border-color .2s,transform .2s}
+#planos .plan-card:hover{transform:translateY(-3px);border-color:#5788b5}
+#planos .plan-label{display:block;font-size:11px;font-weight:700;letter-spacing:.6px;color:#aabbd0;margin-bottom:22px;min-height:18px}
+#planos .plan-card strong{font-size:21px;color:#eef4ff}
+#planos .plan-card h3{font-size:clamp(28px,3vw,37px);letter-spacing:-1.5px;margin:16px 0 0;white-space:nowrap}
+#planos .plan-card p{margin:6px 0 0}
+#planos .plan-details{list-style:none;padding:18px 0 0;margin:20px 0 24px;border-top:1px solid #ffffff18;color:#c2cfdf;font-size:13px;line-height:1.5;display:grid;gap:12px}
+#planos .plan-details li:before{content:'✓';color:#71baff;margin-right:8px;font-weight:bold}
+#planos .plan-card button{margin-top:auto;min-height:50px}
+#planos .plan-featured{border-color:#d6a94b;background:radial-gradient(ellipse at top,#44341b 0%,#201b18 42%,#10151e 85%);box-shadow:0 0 30px #d6a94b18}
+#planos .plan-featured:hover{border-color:#ffe29a}
+#planos .plan-featured .plan-label{color:#ffe09a;background:#a47b3026;border:1px solid #b68c4a66;border-radius:6px;padding:6px 10px;margin-bottom:16px;align-self:flex-start}
+#planos .plan-featured h3,#planos .plan-featured .plan-details li:before{color:#ffe09a}
+#planos .plan-featured button{background:linear-gradient(115deg,#f7d77c,#d9a642);color:#211708;box-shadow:0 6px 24px #e6b84a25}
+#planos .grid>.note{grid-column:1/-1}
+@media(max-width:540px){#planos .plan-card{padding:24px}#planos .plan-card h3{font-size:36px}}
