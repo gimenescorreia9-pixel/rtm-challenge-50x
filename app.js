@@ -88,7 +88,7 @@ function renderPlans(items,online,mode='off'){
    $('dialog p').after(form);modal.showModal();
   };
   const details=document.createElement('ul');details.className='plan-details';for(const t of ['Acesso ao robô RTM','Operações automáticas','Controle de ganhos e perdas']){const li=document.createElement('li');li.textContent=t;details.append(li)}
-  el.append(badge,name,price,duration,details,button);grid.append(el);
+  el.append(badge,name,price,duration,details,button);grid.append(el);if(mode==='pix'&&new URLSearchParams(location.search).get('plan')===p.id)button.click();
  }
  const note=document.createElement('p');note.className='note';note.textContent=online?(mode==='test'?'Ambiente de teste • sem cobrança real':mode==='pix'?'Pagamento via Pix pelo Mercado Pago.':mode==='production'?'Pagamento pelo Mercado Pago.':'Compras temporariamente indisponíveis. Experimente o teste gratuito.'):'Compras temporariamente indisponíveis.';grid.append(note);
 }
